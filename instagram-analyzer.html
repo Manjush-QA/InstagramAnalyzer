@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Instagram Follow Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: #2a2a3d;
+    --accent: #e040fb;
+    --accent2: #7c4dff;
+    --accent3: #00e5ff;
+    --text: #f0f0f8;
+    --muted: #7070a0;
+    --danger: #ff4d6d;
+    --success: #00e676;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(224,64,251,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(224,64,251,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .glow-orb {
+    position: fixed;
+    width: 600px;
+    height: 600px;
+    border-radius: 50%;
+    filter: blur(120px);
+    opacity: 0.12;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .glow-orb-1 { background: var(--accent); top: -200px; left: -200px; }
+  .glow-orb-2 { background: var(--accent2); bottom: -200px; right: -200px; }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 24px;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .logo-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .logo-icon {
+    width: 44px;
+    height: 44px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 800;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, var(--text) 30%, var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 0.05em;
+    margin-top: 8px;
+  }
+
+  /* Upload Zone */
+  .upload-section {
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+
+  .upload-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 600px) { .upload-grid { grid-template-columns: 1fr; } }
+
+  .upload-card {
+    background: var(--surface);
+    border: 1.5px dashed var(--border);
+    border-radius: 16px;
+    padding: 28px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .upload-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .upload-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .upload-card:hover::before { opacity: 0.05; }
+  .upload-card.loaded { border-color: var(--success); border-style: solid; }
+  .upload-card.loaded::before { opacity: 0.04; background: var(--success); }
+
+  .upload-card input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+
+  .upload-icon { font-size: 32px; margin-bottom: 12px; position: relative; z-index: 1; }
+
+  .upload-label {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--text);
+    position: relative;
+    z-index: 1;
+  }
+
+  .upload-hint {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .upload-status {
+    font-size: 11px;
+    color: var(--success);
+    margin-top: 8px;
+    font-weight: 500;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Guide Box */
+  .guide-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  .guide-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.2s;
+  }
+
+  .guide-header:hover { background: var(--surface2); }
+
+  .guide-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--text);
+  }
+
+  .guide-toggle {
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  .guide-steps {
+    padding: 0 20px 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .steps-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin-top: 16px;
+  }
+
+  .step {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+
+  .step:last-child { border-bottom: none; }
+
+  .step-num {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: white;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .step-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .step-desc {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  .step-desc strong { color: var(--text); font-weight: 500; }
+  .step-desc .highlight { color: var(--accent3); font-weight: 700; }
+
+  .step-desc code {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 11px;
+    color: var(--accent3);
+  }
+
+  .guide-note {
+    margin-top: 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--success);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .guide-note strong { color: var(--success); }
+  .instructions {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent3);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 24px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+
+  .instructions strong {
+    color: var(--accent3);
+    font-weight: 500;
+  }
+
+  /* Analyze Button */
+  .btn-analyze {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-analyze::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: white;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .btn-analyze:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(224,64,251,0.35); }
+  .btn-analyze:hover::after { opacity: 0.08; }
+  .btn-analyze:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* Results */
+  #results { margin-top: 40px; animation: fadeUp 0.5s ease both; }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  @media (max-width: 500px) { .stats-row { grid-template-columns: 1fr; } }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .stat-number {
+    font-family: 'Syne', sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .stat-label { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+
+  .stat-card.danger .stat-number { color: var(--danger); }
+  .stat-card.success .stat-number { color: var(--success); }
+  .stat-card.neutral .stat-number { color: var(--accent3); }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 20px;
+    overflow-x: auto;
+  }
+
+  .tab {
+    flex: 1;
+    min-width: 120px;
+    padding: 10px 16px;
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    text-align: center;
+  }
+
+  .tab.active {
+    background: var(--surface2);
+    color: var(--text);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+
+  .tab .count {
+    display: inline-block;
+    background: var(--accent);
+    color: white;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 20px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  /* Search */
+  .search-bar {
+    position: relative;
+    margin-bottom: 16px;
+  }
+
+  .search-bar input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px 12px 42px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .search-bar input:focus { border-color: var(--accent); }
+  .search-bar input::placeholder { color: var(--muted); }
+
+  .search-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 16px;
+  }
+
+  /* User List */
+  .user-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 440px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .user-list::-webkit-scrollbar { width: 4px; }
+  .user-list::-webkit-scrollbar-track { background: transparent; }
+  .user-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .user-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    transition: border-color 0.2s, transform 0.15s;
+    animation: fadeUp 0.3s ease both;
+  }
+
+  .user-item:hover { border-color: var(--accent); transform: translateX(3px); }
+
+  .user-info { display: flex; align-items: center; gap: 12px; }
+
+  .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    color: white;
+    flex-shrink: 0;
+  }
+
+  .username {
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  .follow-date {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .ig-link {
+    font-size: 11px;
+    color: var(--accent);
+    text-decoration: none;
+    padding: 5px 10px;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    transition: all 0.2s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .ig-link:hover { background: var(--accent); color: white; }
+
+  .empty-state {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .empty-state .emoji { font-size: 36px; margin-bottom: 12px; }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="glow-orb glow-orb-1"></div>
+<div class="glow-orb glow-orb-2"></div>
+
+<div class="container">
+  <header>
+    <div class="logo-mark">
+      <div class="logo-icon">📊</div>
+    </div>
+    <h1>Follow Analyzer</h1>
+    <p class="subtitle">// instagram data explorer — 100% local, zero tracking</p>
+  </header>
+
+  <div class="upload-section">
+
+    <!-- Step by step guide -->
+    <div class="guide-box" id="guideBox">
+      <div class="guide-header" onclick="toggleGuide()">
+        <span class="guide-title">📖 How to download your Instagram data</span>
+        <span class="guide-toggle" id="guideToggle">▼ show</span>
+      </div>
+      <div class="guide-steps hidden" id="guideSteps">
+        <div class="steps-grid">
+          <div class="step">
+            <div class="step-num">1</div>
+            <div class="step-content">
+              <div class="step-title">Open Instagram Settings</div>
+              <div class="step-desc">Go to your <strong>Profile</strong> → tap the <strong>☰ menu</strong> (top right) → tap <strong>"Your activity"</strong></div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <div class="step-content">
+              <div class="step-title">Request your data</div>
+              <div class="step-desc">Tap <strong>"Download your information"</strong> → <strong>"Download or transfer information"</strong> → <strong>"Some of your information"</strong></div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <div class="step-content">
+              <div class="step-title">Select Followers & Following</div>
+              <div class="step-desc">Scroll to <strong>"Connections"</strong> and check <strong>"Followers and Following"</strong> only → tap <strong>Next</strong></div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">4</div>
+            <div class="step-content">
+              <div class="step-title">Set format to JSON</div>
+              <div class="step-desc">Choose <strong>"Download to device"</strong> → Date range: <strong>"All time"</strong> → Format: <strong class="highlight">JSON</strong> (not HTML!) → tap <strong>"Create files"</strong></div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">5</div>
+            <div class="step-content">
+              <div class="step-title">Wait for the email</div>
+              <div class="step-desc">Instagram will notify you when ready — usually <strong>a few minutes to a few hours</strong>. Check your email for a download link.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">6</div>
+            <div class="step-content">
+              <div class="step-title">Extract & upload here</div>
+              <div class="step-desc">Unzip the downloaded file. Look for <strong>followers_1.json</strong> and <strong>following.json</strong> inside the <code>connections/followers_and_following/</code> folder → upload both below.</div>
+            </div>
+          </div>
+        </div>
+        <div class="guide-note">
+          🔒 <strong>Privacy note:</strong> Your files never leave your device. Everything runs locally in your browser.
+        </div>
+      </div>
+    </div>
+
+    <div class="instructions">
+      <strong>Upload your files:</strong> After downloading, find <strong>followers_1.json</strong> and <strong>following.json</strong> inside the zip and upload them below.
+    </div>
+
+    <div class="upload-grid">
+      <div class="upload-card" id="followersCard">
+        <input type="file" id="followersFile" accept=".json" onchange="loadFile('followers', this)">
+        <div class="upload-icon">👥</div>
+        <div class="upload-label">followers.json</div>
+        <div class="upload-hint">your followers list</div>
+        <div class="upload-status hidden" id="followersStatus"></div>
+      </div>
+
+      <div class="upload-card" id="followingCard">
+        <input type="file" id="followingFile" accept=".json" onchange="loadFile('following', this)">
+        <div class="upload-icon">➡️</div>
+        <div class="upload-label">following.json</div>
+        <div class="upload-hint">accounts you follow</div>
+        <div class="upload-status hidden" id="followingStatus"></div>
+      </div>
+    </div>
+
+    <button class="btn-analyze" id="analyzeBtn" onclick="analyze()" disabled>
+      ⚡ Analyze My Data
+    </button>
+  </div>
+
+  <div id="results" class="hidden">
+    <div class="stats-row">
+      <div class="stat-card neutral">
+        <div class="stat-number" id="statFollowers">0</div>
+        <div class="stat-label">Followers</div>
+      </div>
+      <div class="stat-card neutral">
+        <div class="stat-number" id="statFollowing">0</div>
+        <div class="stat-label">Following</div>
+      </div>
+      <div class="stat-card danger">
+        <div class="stat-number" id="statNotBack">0</div>
+        <div class="stat-label">Don't Follow Back</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('notFollowingBack')" id="tab-notFollowingBack">
+        👻 Not Following Back <span class="count" id="count-notFollowingBack">0</span>
+      </button>
+      <button class="tab" onclick="switchTab('notFollowedBack')" id="tab-notFollowedBack">
+        🙈 You Don't Follow Back <span class="count" id="count-notFollowedBack">0</span>
+      </button>
+      <button class="tab" onclick="switchTab('mutual')" id="tab-mutual">
+        💜 Mutuals <span class="count" id="count-mutual">0</span>
+      </button>
+    </div>
+
+    <div class="search-bar">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" placeholder="Search usernames..." oninput="renderList()">
+    </div>
+
+    <div class="user-list" id="userList"></div>
+  </div>
+</div>
+
+<script>
+  let data = { followers: null, following: null };
+  let activeTab = 'notFollowingBack';
+  let lists = {};
+
+  function toggleGuide() {
+    const steps = document.getElementById('guideSteps');
+    const toggle = document.getElementById('guideToggle');
+    const hidden = steps.classList.toggle('hidden');
+    toggle.textContent = hidden ? '▼ show' : '▲ hide';
+  }
+
+  function loadFile(type, input) {
+    const file = input.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const raw = JSON.parse(e.target.result);
+        data[type] = raw;
+
+        const card = document.getElementById(type + 'Card');
+        card.classList.add('loaded');
+
+        const status = document.getElementById(type + 'Status');
+        const count = extractUsers(raw).length;
+        status.textContent = `✓ ${count} accounts loaded`;
+        status.classList.remove('hidden');
+
+        checkReady();
+      } catch(err) {
+        alert('Error parsing JSON file. Make sure you selected the correct file.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function extractUsers(raw) {
+    // Instagram JSON formats vary — handle both
+    if (Array.isArray(raw)) {
+      // followers format: array of {string_list_data: [{value, href, timestamp}]}
+      return raw.flatMap(item => {
+        if (item.string_list_data) return item.string_list_data;
+        if (item.value) return [item];
+        return [];
+      });
+    }
+    // following format: {relationships_following: [...]}
+    const key = Object.keys(raw).find(k => k.includes('following') || k.includes('follower'));
+    if (key && Array.isArray(raw[key])) {
+      return raw[key].flatMap(item => item.string_list_data || []);
+    }
+    return [];
+  }
+
+  function checkReady() {
+    const btn = document.getElementById('analyzeBtn');
+    btn.disabled = !(data.followers && data.following);
+  }
+
+  function analyze() {
+    const followers = extractUsers(data.followers);
+    const following = extractUsers(data.following);
+
+    const followerSet = new Set(followers.map(u => u.value?.toLowerCase()));
+    const followingSet = new Set(following.map(u => u.value?.toLowerCase()));
+
+    lists.notFollowingBack = following.filter(u => !followerSet.has(u.value?.toLowerCase()));
+    lists.notFollowedBack  = followers.filter(u => !followingSet.has(u.value?.toLowerCase()));
+    lists.mutual           = following.filter(u => followerSet.has(u.value?.toLowerCase()));
+
+    document.getElementById('statFollowers').textContent = followers.length;
+    document.getElementById('statFollowing').textContent = following.length;
+    document.getElementById('statNotBack').textContent   = lists.notFollowingBack.length;
+
+    ['notFollowingBack','notFollowedBack','mutual'].forEach(tab => {
+      document.getElementById('count-' + tab).textContent = lists[tab].length;
+    });
+
+    document.getElementById('results').classList.remove('hidden');
+    renderList();
+  }
+
+  function switchTab(tab) {
+    activeTab = tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    document.getElementById('searchInput').value = '';
+    renderList();
+  }
+
+  function formatDate(ts) {
+    if (!ts) return '';
+    return new Date(ts * 1000).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  }
+
+  function renderList() {
+    const query = document.getElementById('searchInput').value.toLowerCase();
+    const items = (lists[activeTab] || []).filter(u =>
+      !query || u.value?.toLowerCase().includes(query)
+    );
+
+    const container = document.getElementById('userList');
+
+    if (items.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="emoji">${query ? '🔍' : '✨'}</div>
+          <div>${query ? 'No users match your search.' : 'Nothing here — all good!'}</div>
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = items.map((u, i) => {
+      const username = u.value || 'unknown';
+      const letter = username[0]?.toUpperCase() || '?';
+      const date = formatDate(u.timestamp);
+      const delay = Math.min(i * 0.03, 0.5);
+      return `
+        <div class="user-item" style="animation-delay:${delay}s">
+          <div class="user-info">
+            <div class="avatar">${letter}</div>
+            <div>
+              <div class="username">@${username}</div>
+              ${date ? `<div class="follow-date">since ${date}</div>` : ''}
+            </div>
+          </div>
+          <a class="ig-link" href="https://instagram.com/${username}" target="_blank" rel="noopener">View ↗</a>
+        </div>`;
+    }).join('');
+  }
+</script>
+</body>
+</html>
